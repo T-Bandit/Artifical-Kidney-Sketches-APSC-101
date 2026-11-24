@@ -255,7 +255,7 @@ void loop() {
 
   display.display(); // Actually draw everything on the screen.
 
-  delay (1000); 
+  delay (500); 
 }
 
 /*
