@@ -1,6 +1,6 @@
 /*
 *Author : Torrin Brandt
-*Purpose : Code to pump liquid when TDS reading is correct
+*Purpose : Code to simulate artifical kidney process with Arduino Mega 2560 with motor shield and actuators and sensors
 *Date Started : Oct 27, 2026
 *Date Ended : 
 */
