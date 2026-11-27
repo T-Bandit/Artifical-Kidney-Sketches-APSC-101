@@ -65,7 +65,7 @@ int servo_pos = 0; // variable for position of servo in degrees (0-180)
 int turnCount = 0; //counter for how many times the dispenser has rotated fully
 
 //Emergency stop 
-const int emergencyStopPin = 2;// SET TO PIN FOR EMERGENCY STOP
+const int emergencyStopPin = 18;// SET TO PIN FOR EMERGENCY STOP
 volatile bool emergency = false; //variable for emergency button has been pressed 
 
 //timer variable for when actions start
