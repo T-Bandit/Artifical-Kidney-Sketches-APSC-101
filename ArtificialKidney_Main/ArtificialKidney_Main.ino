@@ -42,11 +42,11 @@ int LLpin = 30;
 *     ---------PUMPS--------
 */
 //S-Pump
-AF_DCMotor spump(3);//set S-Pump to M2
+AF_DCMotor spump(3);//set S-Pump to M3
 const unsigned long SPUMP_TIME = 50000; //time for S-Pump to fully pass liquid to mixing chamber, in milliseconds
 
 //D-Pump/Filter pump
-AF_DCMotor dpump(2);//set D-Pump to M3
+AF_DCMotor dpump(2);//set D-Pump to M2
 
 //P-Pump/Return Pump
 AF_DCMotor ppump(4);//set P-Pump to M4

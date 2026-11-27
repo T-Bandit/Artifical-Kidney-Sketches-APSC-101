@@ -24,7 +24,7 @@ Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
 #define OLED_I2C_ADDRESS 0x3C // !!IMPORTANT!!: If OLED does not show any text, switch this value to 0x3D
 
 //Emergency stop 
-const int emergencyStopPin = 2;// SET TO PIN FOR EMERGENCY STOP
+const int emergencyStopPin = 18;// SET TO PIN FOR EMERGENCY STOP
 volatile bool emergency = false; //variable for emergency button has been pressed 
 
 //Timer variable
@@ -35,7 +35,7 @@ float tdsReading;
 GravityTDS tds;
 
 //S-Pump
-AF_DCMotor spump(2);//set S-Pump to M2
+AF_DCMotor spump(3);//set S-Pump to M3
 const unsigned long SPUMP_TIME = 50000; //time for S-Pump to fully pass liquid to mixing chamber, in milliseconds
 
 void setup() {
