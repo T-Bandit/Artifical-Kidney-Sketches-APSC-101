@@ -34,7 +34,7 @@ unsigned long time = 0;
 int LLpin = 30;
 
 //D-Pump/Filter pump
-AF_DCMotor dpump(2);//set D-Pump to M3
+AF_DCMotor dpump(1);//set D-Pump to M3
 
 void setup() {
 

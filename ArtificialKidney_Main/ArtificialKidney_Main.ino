@@ -42,11 +42,11 @@ int LLpin = 30;
 *     ---------PUMPS--------
 */
 //S-Pump
-AF_DCMotor spump(3);//set S-Pump to M3
+AF_DCMotor spump(2);//set S-Pump to M3
 const unsigned long SPUMP_TIME = 50000; //time for S-Pump to fully pass liquid to mixing chamber, in milliseconds
 
 //D-Pump/Filter pump
-AF_DCMotor dpump(2);//set D-Pump to M2
+AF_DCMotor dpump(1);//set D-Pump to M2
 
 //P-Pump/Return Pump
 AF_DCMotor ppump(4);//set P-Pump to M4
@@ -55,7 +55,7 @@ const unsigned long RETURN_TIME = 180000; //Time for P-Pump to completely return
 //---------------End of Pumps----------
 
 //Motor for mixer and mixer boolean
-AF_DCMotor mixer(1); //set mixer to M1
+AF_DCMotor mixer(3); //set mixer to M1
 bool mixed = false;//tell system that it has not mixed yet to start
 const unsigned long MIXING_TIME = 50000; //time for mixer to fully mix, in milliseconds
 

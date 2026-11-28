@@ -31,7 +31,7 @@ volatile bool emergency = false; //variable for emergency button has been presse
 unsigned long time = 0;
 
 //Motor for mixer and mixer boolean
-AF_DCMotor mixer(1); //set mixer to M1
+AF_DCMotor mixer(3); //set mixer to M1
 
 void setup() {
 
