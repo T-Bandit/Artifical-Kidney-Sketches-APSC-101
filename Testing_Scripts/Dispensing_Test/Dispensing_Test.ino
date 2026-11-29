@@ -27,9 +27,6 @@ Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
 const int emergencyStopPin = 18;// SET TO PIN FOR EMERGENCY STOP
 volatile bool emergency = false; //variable for emergency button has been pressed 
 
-//Timer variable
-unsigned long time = 0;
-
 //servo for dispense
 Servo servo;
 int servo_pos = 0; // variable for position of servo in degrees (0-180)
@@ -61,7 +58,6 @@ void setup() {
 void loop() {
 
   if(!emergency){
-    time = millis();
     if (turnCount < 4){//if dispenser has not dispensed enough (counted through number of turns)
       for (servo_pos = 0; servo_pos <= 180; servo_pos += 1){//loop to rotate servo forward 180 degrees with delay
         servo.write(servo_pos);
@@ -89,7 +85,8 @@ void loop() {
   display.setTextColor(SSD1306_WHITE);
   display.setCursor(0,0);  //The Display is a 128x64 display. Top left corner is (0,0), bottom right corner is (128,64)
   display.println(F("-Turn Count-"));   
-  display.print(turnCount,0);  
+  display.print(turnCount);
+  display.display();  
 
 }
 

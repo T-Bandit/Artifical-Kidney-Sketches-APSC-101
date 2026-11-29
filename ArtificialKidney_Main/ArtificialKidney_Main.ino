@@ -248,7 +248,7 @@ void loop() {
     display.setCursor(0,0);  //The Display is a 128x64 display. Top left corner is (0,0), bottom right corner is (128,64)
     display.println(F("FILTERING COMPLETE"));   
     display.println(F("Final TDS Reading : "));  
-    display.print(tdsReading,0);  
+    display.print(tdsReading);  
     display.println(F("Cycles completed : "));
     display.print(cycle);
   }

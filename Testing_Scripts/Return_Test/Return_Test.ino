@@ -29,6 +29,7 @@ volatile bool emergency = false; //variable for emergency button has been presse
 
 //Timer variable
 unsigned long time = 0;
+double timeS = 0;
 
 //P-Pump/Return Pump
 AF_DCMotor ppump(4);//set P-Pump to M4
@@ -60,6 +61,7 @@ void loop() {
 
   if(!emergency){
     time = millis();
+    timeS = time/1000.0;
     ppump.run(FORWARD);
   }
   else{
@@ -75,7 +77,8 @@ void loop() {
   display.setCursor(0,0);  //The Display is a 128x64 display. Top left corner is (0,0), bottom right corner is (128,64)
   display.println(F("-RunTime-"));  
   display.setTextSize(1); 
-  display.print(time,0);  
+  display.print(timeS);  
+  display.display();
 
 }
 

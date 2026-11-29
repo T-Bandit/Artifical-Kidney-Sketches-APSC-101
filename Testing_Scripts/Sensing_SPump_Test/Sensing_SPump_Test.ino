@@ -29,6 +29,7 @@ volatile bool emergency = false; //variable for emergency button has been presse
 
 //Timer variable
 unsigned long time = 0;
+double timeS = 0;
 
 //tds variables
 float tdsReading;
@@ -71,6 +72,7 @@ void loop() {
 
   if(!emergency){
     time = millis();
+    timeS = time/1000.0;
     spump.run(FORWARD);
   }
   else{
@@ -86,7 +88,8 @@ void loop() {
   display.setCursor(0,0);  //The Display is a 128x64 display. Top left corner is (0,0), bottom right corner is (128,64)
   display.println(F("-RunTime-"));  
   display.setTextSize(1); 
-  display.print(time,0);  
+  display.print(timeS);  
+  display.display();
 
 }
 
