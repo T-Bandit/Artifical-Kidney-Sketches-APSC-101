@@ -59,15 +59,24 @@ void loop() {
 
   if(!emergency){
     if (turnCount < 4){//if dispenser has not dispensed enough (counted through number of turns)
-      for (servo_pos = 0; servo_pos <= 180; servo_pos += 1){//loop to rotate servo forward 180 degrees with delay
+      for (servo_pos = 0; servo_pos <= 180; servo_pos += 3){//loop to rotate servo forward 180 degrees with delay
         servo.write(servo_pos);
+          if(emergency){
+            break;
+          }
         delay(50);
       }
-      for (servo_pos = 180; servo_pos >= 0; servo_pos -= 1){//loop to rotate servo backwards 180 degrees with delay
+      if(!emergency){
+        for (servo_pos = 180; servo_pos >= 0; servo_pos -= 3){//loop to rotate servo backwards 180 degrees with delay
         servo.write(servo_pos);
+          if(emergency){
+            break;
+          }
         delay(50);
+        }
+        turnCount++;
       }
-      turnCount++;
+      
     }
     else{
       emergency = true;
