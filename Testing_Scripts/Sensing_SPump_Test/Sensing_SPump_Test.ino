@@ -36,8 +36,7 @@ float tdsReading;
 GravityTDS tds;
 
 //S-Pump
-AF_DCMotor spump(2);//set S-Pump to M3
-const unsigned long SPUMP_TIME = 50000; //time for S-Pump to fully pass liquid to mixing chamber, in milliseconds
+AF_DCMotor spump(1);//set S-Pump to M1
 
 void setup() {
 
