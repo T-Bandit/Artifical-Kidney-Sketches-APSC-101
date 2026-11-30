@@ -42,27 +42,29 @@ int LLpin = 30;
 *     ---------PUMPS--------
 */
 //S-Pump
-AF_DCMotor spump(2);//set S-Pump to M3
-const unsigned long SPUMP_TIME = 50000; //time for S-Pump to fully pass liquid to mixing chamber, in milliseconds
+AF_DCMotor spump(1);//set S-Pump to M1
+const unsigned long SPUMP_TIME = 10000; //time for S-Pump to fully pass liquid to mixing chamber, in milliseconds
 
 //D-Pump/Filter pump
-AF_DCMotor dpump(1);//set D-Pump to M2
+AF_DCMotor dpump(2);//set D-Pump to M2
 
 //P-Pump/Return Pump
 AF_DCMotor ppump(4);//set P-Pump to M4
-const unsigned long RETURN_TIME = 180000; //Time for P-Pump to completely return liquid to initial container
+const unsigned long RETURN_TIME = 10000; //Time for P-Pump to completely return liquid to initial container
 
 //---------------End of Pumps----------
 
 //Motor for mixer and mixer boolean
-AF_DCMotor mixer(3); //set mixer to M1
+AF_DCMotor mixer(3); //set mixer to M3
 bool mixed = false;//tell system that it has not mixed yet to start
-const unsigned long MIXING_TIME = 50000; //time for mixer to fully mix, in milliseconds
+const unsigned long MIXING_TIME = 10000; //time for mixer to fully mix, in milliseconds
 
 //servo for dispense
 Servo servo;
 int servo_pos = 0; // variable for position of servo in degrees (0-180)
 int turnCount = 0; //counter for how many times the dispenser has rotated fully
+bool forward = true; //variable to keep track of whether or not servo is going forwards or backwards
+int s = 0; //variable for counter for servo (no for loop so the display can be updated easier)
 
 //Emergency stop 
 const int emergencyStopPin = 18;// SET TO PIN FOR EMERGENCY STOP
@@ -78,6 +80,8 @@ void setup() {
 
   Serial.begin(9600);
 
+  Serial.println("ARDUINO STARTED");
+
   //servo
   servo.attach(9);
 
@@ -89,7 +93,7 @@ void setup() {
   attachInterrupt(digitalPinToInterrupt(emergencyStopPin), emergencyStop, FALLING);
 
   //Dc motor and pump speeds
-  mixer.setSpeed(255);
+  mixer.setSpeed(80); //needs to be lower for the stirbar to keep up
   spump.setSpeed(255);
   dpump.setSpeed(255);
   ppump.setSpeed(255);
@@ -117,7 +121,7 @@ void setup() {
 void loop() {
 
 //emergency stop if needed
-  if(emergency){
+  if(emergency && state != SPUMP){
     //turn off all motors and pumps
     mixer.run(RELEASE);
     spump.run(RELEASE);
@@ -126,26 +130,14 @@ void loop() {
     while(true){//sticks the system in a loop with nothing in it
     }
   }
-  //Test TDS and update Display
+  //Test TDS 
   if (state == READY){
 
     //update TDS reading
     tds.update();
     tdsReading = tds.getTdsValue();
 
-    //clear display
-    display.clearDisplay(); 
-
-    //display TDS info on OLED
-    display.setTextSize(2);
-    display.setTextColor(SSD1306_WHITE);
-    display.setCursor(0,0);  //The Display is a 128x64 display. Top left corner is (0,0), bottom right corner is (128,64)
-    display.println(F("-TDS Info-"));  
-    display.setTextSize(1); 
-    display.println(F("TDS Reading : "));  
-    display.print(tdsReading,0);  
-    display.println(F("Cycle : "));
-    display.print(cycle);
+    tdsReading = 500;
 
     if (tdsReading >= 300){//check if system is done filtering
       state = SPUMP;
@@ -166,6 +158,7 @@ void loop() {
     else{//if liquid is fully pumped to mixing chamber, based on time
       spump.run(RELEASE);
       startTime = 0;
+      emergency = false;
       if(mixed){//if mixing has already happened this run
         state = FILTER;
       }
@@ -177,19 +170,32 @@ void loop() {
 
   //Servo dispenses amylase through rotations
   else if (state == DISPENSING){
-    if (turnCount < 4){//if dispenser has not dispensed enough (counted through number of turns)
-      for (servo_pos = 0; servo_pos <= 180; servo_pos += 1){//loop to rotate servo forward 180 degrees with delay
+    if (startTime == 0){//if start time hasn't been set yet, set it
+      startTime = millis();
+    }
+    if (turnCount < 1){//if dispenser has not dispensed enough (counted through number of turns)
+      
+      if (forward){//rotate servo forward 180 degrees with delay
         servo.write(servo_pos);
-        delay(50);
+        servo_pos += 3;
+        if (servo_pos > 180){
+          servo_pos = 180;
+          forward = false; //switch to backwards rotation
+        }
       }
-      for (servo_pos = 180; servo_pos >= 0; servo_pos -= 1){//loop to rotate servo backwards 180 degrees with delay
+      else{
         servo.write(servo_pos);
-        delay(50);
+        servo_pos -= 3;
+        if (servo_pos < 0){
+          servo_pos = 0;
+          forward = true; //switch to backwards rotation
+          turnCount++;//up turn count
+        }
       }
-      turnCount++;
     }
     else{//if dispenser has dispensed all needed amylase
       state = MIXING;
+      startTime = 0;
     }
   }
   
@@ -211,12 +217,16 @@ void loop() {
 
   //D-Pump pushes liquid through filter and uses Liquid sensor to stop
   else if(state == FILTER){
+    if (startTime == 0){//if start time hasn't been set yet, set it
+      startTime = millis();
+    }
     if (digitalRead(LLpin)==HIGH){//no water sensed
       dpump.run(FORWARD);
     }
     else{//if water is sensed
       dpump.run(RELEASE); //stop S-Pump
       state = RETURN;
+      startTime = 0;
     }
   }
 
@@ -226,7 +236,7 @@ void loop() {
       startTime = millis();
     }
     if (millis()-startTime <= RETURN_TIME){//if the pump has not been running long enough to fully return liquid
-      ppump.run(FORWARD); //run the pump forwards
+      ppump.run(BACKWARD); //run the pump forwards (ppump runs both ways so backwards is forwards)
     }
     else{
       ppump.run(RELEASE);
@@ -239,23 +249,70 @@ void loop() {
   //system is done filtering
   else if(state == DONE){
 
-    //clear display
-    display.clearDisplay(); 
+  }
 
+  //--update display--
+  //clear display
+  display.clearDisplay(); 
+  
+  //if tree for display
+  if (state != DONE){
+
+    //display info on OLED
+    display.setTextColor(SSD1306_WHITE);
+    display.setCursor(0,0);  //The Display is a 128x64 display. Top left corner is (0,0), bottom right corner is (128,64)
+    display.setTextSize(1); 
+    display.print(F("\nTDS: "));  
+    display.println(tdsReading);  
+    display.print(F("Cycle : "));
+    display.println(cycle);
+    display.print(F("\nState : "));
+
+    if(state == READY){
+      display.print(F("Scanning.."));
+    }
+    else if(state == SPUMP || state == RETURN){
+      display.println(F("Pumping.."));
+      display.print(F("\nTime elapsed: "));
+      float timeS = (millis()-startTime)/1000.0;
+      display.print(timeS);
+    }
+    else if(state == DISPENSING){
+      display.println(F("Dispensing.."));
+      display.print(F("Turn count: "));
+      display.println(turnCount);
+      display.print(F("Time elapsed: "));
+      float timeS = (millis()-startTime)/1000.0;
+      display.print(timeS);
+      delay(50);
+    }
+    else if(state == MIXING){
+      display.print(F("Mixing.."));
+      display.print(F("\nTime elapsed: "));
+      float timeS = (millis()-startTime)/1000.0;
+      display.print(timeS);
+    }
+    else if(state == FILTER){
+      display.print(F("Filtering.."));
+      display.print(F("\nTime elapsed: "));
+      float timeS = (millis()-startTime)/1000.0;
+      display.print(timeS);
+    }
+  }
+  else{
     //display TDS info on OLED
     display.setTextSize(1);
     display.setTextColor(SSD1306_WHITE);
     display.setCursor(0,0);  //The Display is a 128x64 display. Top left corner is (0,0), bottom right corner is (128,64)
     display.println(F("FILTERING COMPLETE"));   
-    display.println(F("Final TDS Reading : "));  
-    display.print(tdsReading);  
-    display.println(F("Cycles completed : "));
+    display.print(F("\nFinal TDS: "));  
+    display.println(tdsReading);  
+    display.print(F("\nCycles completed: "));
     display.print(cycle);
   }
 
   display.display(); // Actually draw everything on the screen.
 
-  delay (500); 
 }
 
 /*

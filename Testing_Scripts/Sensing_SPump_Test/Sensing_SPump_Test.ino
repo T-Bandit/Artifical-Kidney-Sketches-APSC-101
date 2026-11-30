@@ -45,7 +45,7 @@ void setup() {
 
   //emergency stop
   pinMode(emergencyStopPin,INPUT_PULLUP);
-  attachInterrupt(digitalPinToInterrupt(emergencyStopPin), emergencyStop, FALLING);
+  attachInterrupt(digitalPinToInterrupt(emergencyStopPin), emergencyStop, LOW);
 
   /* This section is used to initilize the OLED Display. If the display.begin() fails, it locks the setup into a loop.
   * You dont need to change anything. You can use this section of the code as is.
@@ -72,14 +72,18 @@ void setup() {
 //main
 void loop() {
 
-  //if(!emergency){
+  if(!emergency){
     time = millis();
     timeS = time/1000.0;
     spump.run(FORWARD);
-  //}
-  //else{
-    //spump.run(RELEASE);
-  //}
+  }
+  else{
+    spump.run(RELEASE);
+  }
+
+  //update TDS reading
+  tds.update();
+  tdsReading = tds.getTdsValue();
 
   //clear display
   display.clearDisplay(); 
@@ -90,7 +94,9 @@ void loop() {
   display.setCursor(0,0);  //The Display is a 128x64 display. Top left corner is (0,0), bottom right corner is (128,64)
   display.println(F("-RunTime-"));  
   display.setTextSize(1); 
-  display.print(timeS);  
+  display.println(timeS);  
+  display.print(F("\nTDS: "));
+  display.println(tdsReading);    
   display.display();
 
 }
