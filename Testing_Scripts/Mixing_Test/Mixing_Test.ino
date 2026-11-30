@@ -32,14 +32,14 @@ unsigned long time = 0;
 double timeS = 0;
 
 //Motor for mixer and mixer boolean
-AF_DCMotor mixer(3); //set mixer to M1
+AF_DCMotor mixer(3); //set mixer to M3
 
 void setup() {
 
   Serial.begin(9600);
 
   //Dc motor
-  mixer.setSpeed(255);
+  mixer.setSpeed(80);
 
   //emergency stop
   pinMode(emergencyStopPin,INPUT_PULLUP);
@@ -54,6 +54,8 @@ void setup() {
     Serial.println(F("SSD1306 allocation failed"));
     for(;;); // Don't proceed, loop forever if the OLED did not initialize
   }
+
+  emergency = false;
 }
 
 //main
@@ -67,7 +69,7 @@ void loop() {
   else{
     mixer.run(RELEASE);
   }
-
+ 
   //clear display
   display.clearDisplay(); 
 

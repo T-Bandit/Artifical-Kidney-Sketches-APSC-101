@@ -52,6 +52,8 @@ void setup() {
     Serial.println(F("SSD1306 allocation failed"));
     for(;;); // Don't proceed, loop forever if the OLED did not initialize
   }
+
+  emergency = false;
 }
 
 //main

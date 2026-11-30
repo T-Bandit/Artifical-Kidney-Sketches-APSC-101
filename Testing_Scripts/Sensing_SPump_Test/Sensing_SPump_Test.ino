@@ -65,19 +65,21 @@ void setup() {
 
   //S-Pump Speed
   spump.setSpeed(255);
+
+  emergency = false;
 }
 
 //main
 void loop() {
 
-  if(!emergency){
+  //if(!emergency){
     time = millis();
     timeS = time/1000.0;
     spump.run(FORWARD);
-  }
-  else{
-    spump.run(RELEASE);
-  }
+  //}
+  //else{
+    //spump.run(RELEASE);
+  //}
 
   //clear display
   display.clearDisplay(); 
