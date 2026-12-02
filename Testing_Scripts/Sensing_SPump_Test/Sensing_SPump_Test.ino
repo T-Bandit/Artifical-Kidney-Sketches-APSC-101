@@ -36,7 +36,7 @@ float tdsReading;
 GravityTDS tds;
 
 //S-Pump
-AF_DCMotor spump(1);//set S-Pump to M1
+AF_DCMotor ppump(2);//set P-Pump to M2
 
 void setup() {
 
@@ -62,8 +62,8 @@ void setup() {
   tds.setAdcRange(1024); //DO NOT CHANGE
   tds.begin();
 
-  //S-Pump Speed
-  spump.setSpeed(255);
+  //P-Pump Speed
+  ppump.setSpeed(255);
 
   emergency = false;
 }
@@ -71,13 +71,16 @@ void setup() {
 //main
 void loop() {
 
+  if (millis()<5000){
+    emergency = false;
+  }
   if(!emergency){
     time = millis();
     timeS = time/1000.0;
-    spump.run(FORWARD);
+    ppump.run(FORWARD);
   }
   else{
-    spump.run(RELEASE);
+    ppump.run(RELEASE);
   }
 
   //update TDS reading
@@ -104,5 +107,5 @@ void loop() {
   Function to emergency stop, sets flag variable to true
 */
 void emergencyStop(){
-  emergency = true;
+  //emergency = true;
 }

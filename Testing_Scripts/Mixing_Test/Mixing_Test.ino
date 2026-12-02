@@ -39,7 +39,7 @@ void setup() {
   Serial.begin(9600);
 
   //Dc motor
-  mixer.setSpeed(80);
+  mixer.setSpeed(72);
 
   //emergency stop
   pinMode(emergencyStopPin,INPUT_PULLUP);

@@ -32,14 +32,14 @@ unsigned long time = 0;
 double timeS = 0;
 
 //P-Pump/Return Pump
-AF_DCMotor ppump(4);//set P-Pump to M4
+AF_DCMotor spump(4);//set S-Pump to M4
 
 void setup() {
 
   Serial.begin(9600);
 
   //ppump speed
-  ppump.setSpeed(255);
+  spump.setSpeed(255);
 
   //emergency stop
   pinMode(emergencyStopPin,INPUT_PULLUP);
@@ -64,10 +64,10 @@ void loop() {
   if(!emergency){
     time = millis();
     timeS = time/1000.0;
-    ppump.run(BACKWARD);
+    spump.run(FORWARD);
   }
   else{
-    ppump.run(RELEASE);
+    spump.run(RELEASE);
   }
 
   //clear display
@@ -88,5 +88,5 @@ void loop() {
   Function to emergency stop, sets flag variable to true
 */
 void emergencyStop(){
-  emergency = true;
+  //emergency = true;
 }

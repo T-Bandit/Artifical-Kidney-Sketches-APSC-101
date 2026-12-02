@@ -35,7 +35,7 @@ double timeS = 0;
 int LLpin = 30;
 
 //D-Pump/Filter pump
-AF_DCMotor dpump(2);//set D-Pump to M2
+AF_DCMotor dpump(1);//set D-Pump to M1
 
 void setup() {
 
@@ -45,7 +45,7 @@ void setup() {
   pinMode(LLpin, INPUT);
 
   //dpump speed
-  dpump.setSpeed(255);
+  dpump.setSpeed(200);
 
   //emergency stop
   pinMode(emergencyStopPin,INPUT_PULLUP);

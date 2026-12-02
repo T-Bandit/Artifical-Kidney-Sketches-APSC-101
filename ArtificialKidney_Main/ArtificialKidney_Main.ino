@@ -20,13 +20,13 @@ Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
 
 //setup states for system
 #define DONE 0 //for end, when blood is filtered completely
-#define READY 1 //for start, when sensing
-#define SPUMP 2 // for moving liquid from container 1 to 2
+#define SENSING 1 //when sensing
+#define PPUMP 2 // for moving liquid from container 1 to 2
 #define DISPENSING 3 //for dispensing
 #define MIXING 4 //for mixing
 #define FILTER 5 // for moving liquid through filter
 #define RETURN 6 //for moving filtered liquid back to initial container
-int state = READY;//start state in ready
+int state = PPUMP;//start state in ppump
 
 //variable for cycle number
 int cycle = 1;
@@ -34,6 +34,7 @@ int cycle = 1;
 //tds variables
 float tdsReading;
 GravityTDS tds;
+bool filtered = false;
 
 //set pin for liquid level sensor
 int LLpin = 30;
@@ -42,22 +43,22 @@ int LLpin = 30;
 *     ---------PUMPS--------
 */
 //S-Pump
-AF_DCMotor spump(1);//set S-Pump to M1
-const unsigned long SPUMP_TIME = 10000; //time for S-Pump to fully pass liquid to mixing chamber, in milliseconds
+AF_DCMotor spump(4);//set S-Pump to M4
+const unsigned long RETURN_TIME = 15000; //Time for S-Pump to completely return liquid to initial container
 
 //D-Pump/Filter pump
-AF_DCMotor dpump(2);//set D-Pump to M2
+AF_DCMotor dpump(1);//set D-Pump to M1
 
 //P-Pump/Return Pump
-AF_DCMotor ppump(4);//set P-Pump to M4
-const unsigned long RETURN_TIME = 10000; //Time for P-Pump to completely return liquid to initial container
+AF_DCMotor ppump(2);//set P-Pump to M2
+unsigned long PPUMP_TIME = 120000; //time for P-Pump to fully pass liquid to mixing chamber, in milliseconds
 
 //---------------End of Pumps----------
 
 //Motor for mixer and mixer boolean
 AF_DCMotor mixer(3); //set mixer to M3
 bool mixed = false;//tell system that it has not mixed yet to start
-const unsigned long MIXING_TIME = 10000; //time for mixer to fully mix, in milliseconds
+const unsigned long MIXING_TIME = 20000; //time for mixer to fully mix, in milliseconds
 
 //servo for dispense
 Servo servo;
@@ -72,6 +73,7 @@ volatile bool emergency = false; //variable for emergency button has been presse
 
 //timer variable for when actions start
 unsigned long startTime = 0;
+unsigned long t = 0;
 
 /*
 ******SETUP*****
@@ -93,9 +95,9 @@ void setup() {
   attachInterrupt(digitalPinToInterrupt(emergencyStopPin), emergencyStop, FALLING);
 
   //Dc motor and pump speeds
-  mixer.setSpeed(80); //needs to be lower for the stirbar to keep up
+  mixer.setSpeed(72); //needs to be lower for the stirbar to keep up
   spump.setSpeed(255);
-  dpump.setSpeed(255);
+  dpump.setSpeed(170);
   ppump.setSpeed(255);
 
   /* This section is used to initilize the OLED Display. If the display.begin() fails, it locks the setup into a loop.
@@ -113,6 +115,10 @@ void setup() {
   tds.setAref(5.0); //set voltage DO NOT CHANGE
   tds.setAdcRange(1024); //DO NOT CHANGE
   tds.begin();
+
+  for (int i=90; i>0; i--){//return servo back to 0 degrees from defualt 90
+    servo.write(i);
+  }
 }
 
 /*
@@ -120,8 +126,12 @@ void setup() {
 */
 void loop() {
 
+  if (millis()<10000 || state == RETURN){
+    emergency = false;
+  }
+
 //emergency stop if needed
-  if(emergency && state != SPUMP){
+  if(emergency && state != RETURN){
     //turn off all motors and pumps
     mixer.run(RELEASE);
     spump.run(RELEASE);
@@ -131,41 +141,61 @@ void loop() {
     }
   }
   //Test TDS 
-  if (state == READY){
+  if (state == SENSING){
 
     //update TDS reading
     tds.update();
     tdsReading = tds.getTdsValue();
 
-    tdsReading = 500;
-
-    if (tdsReading >= 300){//check if system is done filtering
-      state = SPUMP;
-    }
-    else{
-      state = DONE;
+    state = FILTER;
+    t = 0;
+    
+    if (tdsReading < 300){//check if system is done filtering
+      filtered = true;
     }
   }
 
   //S-Pump moves liquid from initial container to dispensing/mixing container
-  else if (state == SPUMP){
+  else if (state == PPUMP){
     if (startTime == 0){//if start time hasn't been set yet, set it
       startTime = millis();
     }
-    if (millis()-startTime <= SPUMP_TIME){//if liquid is not fully pumped to mixing chamber, based on time
-      spump.run(FORWARD);
+    if (millis()-startTime <= PPUMP_TIME){//if liquid is not fully pumped to mixing chamber, based on time
+      ppump.run(FORWARD);
+      if (millis() - startTime > 100000){
+        if (turnCount < 2){//if dispenser has not dispensed enough (counted through number of turns)
+        
+          if (forward){//rotate servo forward 180 degrees with delay
+            servo.write(servo_pos);
+            servo_pos += 1;
+            if (servo_pos > 180){
+              servo_pos = 180;
+              forward = false; //switch to backwards rotation
+            }
+          }
+          else{
+            servo.write(servo_pos);
+            servo_pos -= 1;
+            if (servo_pos < 0){
+              servo_pos = 0;
+              forward = true; //switch to backwards rotation
+              turnCount++;//up turn count
+            }
+          }
+        }
+      } 
     }
     else{//if liquid is fully pumped to mixing chamber, based on time
-      spump.run(RELEASE);
+      ppump.run(RELEASE);
       startTime = 0;
-      emergency = false;
       if(mixed){//if mixing has already happened this run
-        state = FILTER;
+        state = SENSING;
       }
       else{//if mixing has not happened this run
         state = DISPENSING;
       }
     }
+
   }
 
   //Servo dispenses amylase through rotations
@@ -173,11 +203,11 @@ void loop() {
     if (startTime == 0){//if start time hasn't been set yet, set it
       startTime = millis();
     }
-    if (turnCount < 1){//if dispenser has not dispensed enough (counted through number of turns)
+    if (turnCount < 2){//if dispenser has not dispensed enough (counted through number of turns)
       
       if (forward){//rotate servo forward 180 degrees with delay
         servo.write(servo_pos);
-        servo_pos += 3;
+        servo_pos += 1;
         if (servo_pos > 180){
           servo_pos = 180;
           forward = false; //switch to backwards rotation
@@ -185,7 +215,7 @@ void loop() {
       }
       else{
         servo.write(servo_pos);
-        servo_pos -= 3;
+        servo_pos -= 1;
         if (servo_pos < 0){
           servo_pos = 0;
           forward = true; //switch to backwards rotation
@@ -209,7 +239,7 @@ void loop() {
     }
     else{//if the mixing time is up
       mixer.run(RELEASE); //stop mixer motor
-      state = FILTER;
+      state = SENSING;
       startTime = 0;//reset start time
       mixed = true;//make it so the system doesn't mix a second time
     }
@@ -224,9 +254,11 @@ void loop() {
       dpump.run(FORWARD);
     }
     else{//if water is sensed
-      dpump.run(RELEASE); //stop S-Pump
+      
+      dpump.run(RELEASE); //stop D-Pump
       state = RETURN;
       startTime = 0;
+      
     }
   }
 
@@ -236,14 +268,22 @@ void loop() {
       startTime = millis();
     }
     if (millis()-startTime <= RETURN_TIME){//if the pump has not been running long enough to fully return liquid
-      ppump.run(BACKWARD); //run the pump forwards (ppump runs both ways so backwards is forwards)
+      spump.run(FORWARD); //run the pump forwards 
     }
     else{
-      ppump.run(RELEASE);
+      spump.run(RELEASE);
       startTime = 0;
+      PPUMP_TIME = 135000;
       cycle++;
-      state = READY;
+      if(!filtered && cycle < 6){
+        state = PPUMP;
+      }
+      else{
+        state = DONE;
+      }
+      
     }
+    emergency = false;
   }
 
   //system is done filtering
@@ -268,10 +308,10 @@ void loop() {
     display.println(cycle);
     display.print(F("\nState : "));
 
-    if(state == READY){
-      display.print(F("Scanning.."));
+    if(state == SENSING){
+      display.print(F("Sensing.."));
     }
-    else if(state == SPUMP || state == RETURN){
+    else if(state == PPUMP || state == RETURN){
       display.println(F("Pumping.."));
       display.print(F("\nTime elapsed: "));
       float timeS = (millis()-startTime)/1000.0;
@@ -284,7 +324,7 @@ void loop() {
       display.print(F("Time elapsed: "));
       float timeS = (millis()-startTime)/1000.0;
       display.print(timeS);
-      delay(50);
+      delay(10);
     }
     else if(state == MIXING){
       display.print(F("Mixing.."));
