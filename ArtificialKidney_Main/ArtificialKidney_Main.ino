@@ -29,7 +29,7 @@ Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
 int state = PPUMP;//start state in ppump
 
 //variable for cycle number
-int cycle = 1;
+int cycle = 0;
 
 //tds variables
 float tdsReading;
